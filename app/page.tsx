@@ -93,28 +93,58 @@ export default function Home() {
   }
 
   // 🔹 Add bookmark
-  const addBookmark = async (e: React.FormEvent) => {
-    e.preventDefault()
+ const addBookmark = async (e: React.FormEvent) => {
+  e.preventDefault()
 
-    if (!user || !title.trim() || !url.trim()) return
+  if (!user) return
 
-    const { data, error } = await supabase
-      .from('bookmarks')
-      .insert({
-        user_id: user.id,
-        title,
-        url,
-      })
-      .select()
+  const trimmedTitle = title.trim()
+  let trimmedUrl = url.trim()
 
-    if (!error && data) {
-      // Immediately update UI
-      setBookmarks((prev) => [data[0], ...prev])
+  if (!trimmedTitle || !trimmedUrl) {
+    alert("Title and URL are required")
+    return
+  }
+
+  // Auto-add protocol if missing
+  if (!/^https?:\/\//i.test(trimmedUrl)) {
+    trimmedUrl = `https://${trimmedUrl}`
+  }
+
+  try {
+    const parsedUrl = new URL(trimmedUrl)
+
+    // Require hostname to contain at least one dot
+    if (!parsedUrl.hostname.includes('.')) {
+      throw new Error("Invalid domain")
     }
 
-    setTitle('')
-    setUrl('')
+  } catch {
+    alert("Please enter a valid URL (example: google.com)")
+    return
   }
+
+  const { data, error } = await supabase
+    .from('bookmarks')
+    .insert({
+      user_id: user.id,
+      title: trimmedTitle,
+      url: trimmedUrl,
+    })
+    .select()
+
+  if (error) {
+    console.error(error)
+    return
+  }
+
+  if (data) {
+    setBookmarks((prev) => [data[0], ...prev])
+  }
+
+  setTitle('')
+  setUrl('')
+}
 
 
   // 🔹 Delete bookmark
